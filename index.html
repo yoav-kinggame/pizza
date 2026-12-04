@@ -1,0 +1,426 @@
+
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>הפיצרייה שלי 🍕</title>
+
+<style>
+* {box-sizing:border-box}
+
+body {
+  margin:0;
+  font-family:Arial;
+  background:#fff4e8;
+  color:#35251e;
+}
+
+header {
+  background:#d93625;
+  color:white;
+  padding:20px;
+  text-align:center;
+  font-size:28px;
+  font-weight:bold;
+}
+
+button {
+  border:0;
+  padding:12px 18px;
+  border-radius:12px;
+  cursor:pointer;
+  font-size:16px;
+  margin:5px;
+}
+
+.primary {background:#d93625;color:white}
+.secondary {background:#ffe0b5;color:#542b16}
+.delete {background:#ffdddd;color:#b00000}
+
+main {max-width:850px;margin:auto;padding:20px}
+
+.panel {
+  background:white;
+  padding:20px;
+  border-radius:18px;
+  margin:15px 0;
+  box-shadow:0 3px 12px #0001;
+}
+
+h2 {color:#d93625}
+
+input[type=checkbox] {accent-color:#d93625}
+
+.options {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(135px,1fr));
+  gap:10px;
+}
+
+.option {
+  background:#fff4e8;
+  padding:12px;
+  border-radius:10px;
+}
+
+.hidden {display:none}
+
+.order {
+  border-right:5px solid #d93625;
+  padding:15px;
+  margin:12px 0;
+  background:#fff9f2;
+  border-radius:12px;
+}
+
+label {cursor:pointer}
+
+select, .nameInput {
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #ddd;
+  width:100%;
+  font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<header>🍕 הפיצרייה שלי 🍕</header>
+
+<main>
+
+<section id="home">
+  <div class="panel" style="text-align:center">
+    <h2>ברוכים הבאים לפיצרייה!</h2>
+    <p>מה תרצו להזמין היום?</p>
+    <button class="primary" onclick="newOrder()">➕ הזמנה חדשה</button>
+  </div>
+
+  <div class="panel">
+    <h2>📋 ההזמנות שלי</h2>
+    <div id="orders"></div>
+  </div>
+</section>
+
+<section id="editor" class="hidden">
+  <div class="panel">
+
+    <h2 id="formTitle">🍕 הזמנה חדשה</h2>
+
+    <h3>👤 שם ההזמנה</h3>
+    <input
+      id="orderName"
+      class="nameInput"
+      type="text"
+      placeholder="למשל: ההזמנה של יואב"
+    >
+
+    <h3>🍕 פיצה</h3>
+
+    <label>גודל הפיצה:</label>
+    <select id="size">
+      <option>קטנה</option>
+      <option selected>בינונית</option>
+      <option>גדולה</option>
+      <option>משפחתית</option>
+    </select>
+
+    <h3>בחרו תוספות:</h3>
+    <div class="options" id="toppings"></div>
+
+    <h3>🥤 שתייה</h3>
+    <div class="options" id="drinks"></div>
+
+    <h3>☕ שתייה חמה</h3>
+    <div class="options" id="hotDrinks"></div>
+
+    <h3>🍩 קינוחים</h3>
+    <div class="options" id="desserts"></div>
+
+    <div id="donutOptions" class="hidden">
+      <h3>מילוי הסופגנייה:</h3>
+      <div class="options">
+        <label class="option">
+          <input type="checkbox" value="ריבה" name="filling">
+          ריבה
+        </label>
+
+        <label class="option">
+          <input type="checkbox" value="קצפת" name="filling">
+          קצפת
+        </label>
+      </div>
+    </div>
+
+    <br>
+
+    <button class="primary" onclick="saveOrder()">
+      💾 שמירת הזמנה
+    </button>
+
+    <button class="secondary" onclick="goHome()">
+      🏠 מסך הבית
+    </button>
+
+  </div>
+</section>
+
+</main>
+
+<script>
+
+let orders = [];
+let editing = null;
+
+const toppingList = [
+  "עגבנייה",
+  "בצל",
+  "שום",
+  "פלפל צ'ילי אדום",
+  "טונה",
+  "פטריות משומרות",
+  "תירס",
+  "זיתים ירוקים",
+  "זיתים שחורים",
+  "בצל ירוק",
+  "בולגרית",
+  "בייבי מוצרלה"
+];
+
+const drinkList = [
+  "מים",
+  "פטל",
+  "קולה",
+  "ספרייט"
+];
+
+const hotList = [
+  "קפה",
+  "תה",
+  "שוקו חם"
+];
+
+const dessertList = [
+  "סופגנייה",
+  "עוגת רולדה מוקה"
+];
+
+function makeOptions(id, list, name) {
+  document.getElementById(id).innerHTML =
+    list.map(x => `
+      <label class="option">
+        <input type="checkbox" name="${name}" value="${x}">
+        ${x}
+      </label>
+    `).join("");
+}
+
+makeOptions("toppings", toppingList, "topping");
+makeOptions("drinks", drinkList, "drink");
+makeOptions("hotDrinks", hotList, "hot");
+makeOptions("desserts", dessertList, "dessert");
+
+function selected(name) {
+  return [...document.querySelectorAll(
+    `input[name="${name}"]:checked`
+  )].map(x => x.value);
+}
+
+function clearForm() {
+
+  document.querySelectorAll('input[type="checkbox"]')
+    .forEach(x => x.checked = false);
+
+  document.getElementById("size").value = "בינונית";
+
+  document.getElementById("orderName").value = "";
+
+  document.getElementById("donutOptions")
+    .classList.add("hidden");
+}
+
+document.getElementById("desserts").addEventListener("change", () => {
+
+  const chosen = selected("dessert");
+
+  document.getElementById("donutOptions")
+    .classList.toggle("hidden", !chosen.includes("סופגנייה"));
+
+});
+
+function newOrder() {
+
+  editing = null;
+  clearForm();
+
+  document.getElementById("formTitle").innerText = "🍕 הזמנה חדשה";
+
+  showEditor();
+}
+
+function showEditor() {
+
+  document.getElementById("home").classList.add("hidden");
+
+  document.getElementById("editor").classList.remove("hidden");
+
+}
+
+function goHome() {
+
+  document.getElementById("editor").classList.add("hidden");
+
+  document.getElementById("home").classList.remove("hidden");
+
+  showOrders();
+}
+
+function saveOrder() {
+
+  const order = {
+
+    name: document.getElementById("orderName").value.trim()
+      || "הזמנה ללא שם",
+
+    size: document.getElementById("size").value,
+
+    toppings: selected("topping"),
+
+    drinks: selected("drink"),
+
+    hot: selected("hot"),
+
+    desserts: selected("dessert"),
+
+    filling: selected("filling")
+
+  };
+
+  if (editing === null) {
+
+    orders.push(order);
+
+  } else {
+
+    orders[editing] = order;
+
+  }
+
+  goHome();
+}
+
+function editOrder(i) {
+
+  editing = i;
+
+  const o = orders[i];
+
+  clearForm();
+
+  document.getElementById("formTitle").innerText = "✏️ עריכת הזמנה";
+
+  document.getElementById("orderName").value = o.name;
+
+  document.getElementById("size").value = o.size;
+
+  const all = {
+
+    topping: o.toppings,
+
+    drink: o.drinks,
+
+    hot: o.hot,
+
+    dessert: o.desserts
+
+  };
+
+  for (const name in all) {
+
+    document.querySelectorAll(`input[name="${name}"]`)
+      .forEach(x => x.checked = all[name].includes(x.value));
+
+  }
+
+  document.getElementById("donutOptions")
+    .classList.toggle("hidden", !o.desserts.includes("סופגנייה"));
+
+  document.querySelectorAll('input[name="filling"]')
+    .forEach(x => x.checked = o.filling.includes(x.value));
+
+  showEditor();
+}
+
+function deleteOrder(i) {
+
+  if (confirm("למחוק את ההזמנה?")) {
+
+    orders.splice(i, 1);
+
+    showOrders();
+
+  }
+}
+
+function showOrders() {
+
+  const box = document.getElementById("orders");
+
+  if (orders.length === 0) {
+
+    box.innerHTML = "<p>עדיין אין הזמנות. 🍕</p>";
+
+    return;
+  }
+
+  box.innerHTML = orders.map((o, i) => `
+
+    <div class="order">
+
+      <h3>🍕 ${escapeHTML(o.name)} (הזמנה מספר ${i + 1})</h3>
+
+      <p><b>גודל:</b> ${escapeHTML(o.size)}</p>
+
+      <p><b>תוספות:</b> ${o.toppings.map(escapeHTML).join(", ") || "ללא"}</p>
+
+      <p><b>שתייה:</b> ${o.drinks.map(escapeHTML).join(", ") || "ללא"}</p>
+
+      <p><b>שתייה חמה:</b> ${o.hot.map(escapeHTML).join(", ") || "ללא"}</p>
+
+      <p><b>קינוחים:</b> ${o.desserts.map(escapeHTML).join(", ") || "ללא"}</p>
+
+      <p><b>מילוי סופגנייה:</b> ${o.filling.map(escapeHTML).join(", ") || "ללא"}</p>
+
+      <button class="secondary" onclick="editOrder(${i})">
+        ✏️ עריכה
+      </button>
+
+      <button class="delete" onclick="deleteOrder(${i})">
+        🗑️ מחיקה
+      </button>
+
+    </div>
+
+  `).join("");
+
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+showOrders();
+
+</script>
+
+</body>
+</html>
